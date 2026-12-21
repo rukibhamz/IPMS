@@ -84,7 +84,7 @@ class InstallController extends Controller
         ]);
         $local = Installer::isLocalUrl($data['app_url']);
         if (! $local && (! filled($data['turnstile_site'] ?? null) || ! filled($data['turnstile_secret'] ?? null))) {
-            throw ValidationException::withMessages(['turnstile_site' => 'Production installs need Cloudflare Turnstile site and secret keys.']);
+            throw ValidationException::withMessages(['turnstile_site' => 'Production installs need Cloudflare Turnstile site and secret keys for the request form and sign-in.']);
         }
         if (filled($data['turnstile_site'] ?? null) xor filled($data['turnstile_secret'] ?? null)) {
             throw ValidationException::withMessages(['turnstile_secret' => 'Enter both the Turnstile site key and secret key.']);

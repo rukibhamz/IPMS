@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\Notice;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Turnstile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,12 +17,20 @@ class TeamController extends Controller
 {
     public function loginPage()
     {
-        return view('auth');
+        if (Auth::check()) {
+            return redirect('/dashboard');
+        }
+
+        return view('auth', [
+            'turnstile' => Turnstile::configured(),
+            'blocked' => Turnstile::enforce() && ! Turnstile::configured(),
+        ]);
     }
 
     public function login(Request $r)
     {
         $d = $r->validate(['email' => 'required|email', 'password' => 'required|string']);
+        Turnstile::verify($r);
         $d['email'] = strtolower($d['email']);
         if (! Auth::attempt($d)) {
             return back()->withErrors(['email' => 'Check your email and password.']);

@@ -47,6 +47,12 @@ class BillingTest extends TestCase
         return ['client_id' => $this->client, 'items' => [['quantity' => 2, 'description' => 'Design', 'price' => '125.25', 'taxable' => '1']]];
     }
 
+    public function test_root_opens_the_request_form()
+    {
+        $this->get('/')->assertRedirect('/w/studio/request');
+        $this->get('/w/studio/request')->assertOk()->assertSee('Request a service');
+    }
+
     public function test_guest_and_verification()
     {
         Mail::fake();
@@ -211,6 +217,20 @@ class BillingTest extends TestCase
         $this->post('/w/studio/request', $this->guest() + ['cf-turnstile-response' => 'token'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseCount('invoices', 1);
         $this->withToken('missing')->postJson('/api/w/studio/requests', $this->guest())->assertUnauthorized();
+    }
+
+    public function test_turnstile_protects_login()
+    {
+        config(['billing.site' => 'site-key', 'billing.secret' => 'secret-key']);
+        $this->get('/login')->assertSee('cf-turnstile')->assertSee('site-key');
+        $this->post('/login', ['email' => $this->owner->email, 'password' => 'password'])->assertSessionHasErrors('cf-turnstile-response');
+        $this->assertGuest();
+        Http::fake(['challenges.cloudflare.com/*' => Http::sequence()->push(['success' => false])->push(['success' => true])]);
+        $this->post('/login', ['email' => $this->owner->email, 'password' => 'password', 'cf-turnstile-response' => 'token'])->assertSessionHasErrors('captcha');
+        $this->assertGuest();
+        $this->post('/login', ['email' => $this->owner->email, 'password' => 'password', 'cf-turnstile-response' => 'token'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($this->owner);
+        $this->get('/login')->assertRedirect('/dashboard');
     }
 
     public function test_owner_can_save_turnstile_keys()

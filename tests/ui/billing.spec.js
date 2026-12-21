@@ -4,7 +4,7 @@ test("workspace branding, requests, invoice lifecycle and layouts", async ({
 }) => {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(
         page.getByRole("heading", { name: "Dashboard" }),
     ).toBeVisible();

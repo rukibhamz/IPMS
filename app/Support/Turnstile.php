@@ -25,7 +25,7 @@ class Turnstile
         if (! self::enforce()) {
             return;
         }
-        abort_unless(self::configured(), 503, 'The request form is not accepting submissions yet.');
+        abort_unless(self::configured(), 503, 'This page is not accepting submissions yet.');
         $request->validate(['cf-turnstile-response' => 'required|string|max:2048']);
         try {
             $pending = Http::asForm()->timeout(8);
@@ -62,7 +62,7 @@ class Turnstile
         $secret = trim((string) $secret);
         if ($site === '' && $secret === '') {
             if (app()->environment('production')) {
-                throw ValidationException::withMessages(['turnstile_site' => 'Production request forms need Cloudflare Turnstile keys.']);
+                throw ValidationException::withMessages(['turnstile_site' => 'Production sites need Cloudflare Turnstile keys.']);
             }
         } elseif ($site === '' || $secret === '') {
             throw ValidationException::withMessages(['turnstile_secret' => 'Enter both the Turnstile site key and secret key.']);

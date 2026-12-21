@@ -6,8 +6,7 @@ use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TeamController;
 use App\Http\Middleware\Team;
-use App\Models\User;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Workspace;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('id', '[0-9]+');
@@ -28,14 +27,10 @@ Route::middleware('throttle:40,1,public')->group(function () {
     Route::get('/w/{slug}/verify/{id}', [GuestController::class, 'verify'])->middleware('signed')->name('verify');
 });
 Route::get('/', function () {
-    if (! Auth::check() && app()->environment('local') && config('billing.demo') && in_array(request()->ip(), ['127.0.0.1', '::1']) && in_array(request()->getHost(), ['localhost', '127.0.0.1']) && ! session('signed_out')) {
-        $demo = User::whereEmail('demo@example.test')->first();
-        if ($demo) {
-            Auth::login($demo);
-        }
-    }
+    $slug = Workspace::query()->value('slug');
+    abort_unless($slug, 404);
 
-    return redirect(Auth::check() ? '/dashboard' : '/login');
+    return redirect()->route('request', $slug);
 });
 Route::middleware(['auth', Team::class])->group(function () {
     Route::post('/logout', [TeamController::class, 'logout']);

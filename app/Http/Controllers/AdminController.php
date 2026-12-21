@@ -76,7 +76,7 @@ class AdminController extends Controller
         Turnstile::save($site, $secret);
         $w->audit('workspace', $w->id, 'Updated Turnstile');
 
-        return back()->with('success', Turnstile::configured() ? 'Turnstile is protecting the public request form.' : 'Turnstile keys were cleared.');
+        return back()->with('success', Turnstile::configured() ? 'Turnstile is protecting the public request form and sign-in.' : 'Turnstile keys were cleared.');
     }
 
     public function services(Workspace $w, Request $r)

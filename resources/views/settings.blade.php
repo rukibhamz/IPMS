@@ -32,7 +32,7 @@
 @if($member->role==='Owner')
 <form method="post" action="/settings/turnstile" class="panel block stack">@csrf
 <h2>Cloudflare Turnstile</h2>
-<p>The public request form uses these keys to stop automated submissions. Add the site hostname in the Cloudflare Turnstile dashboard.</p>
+<p>The public request form and the sign-in page use these keys to stop automated submissions. Add the site hostname in the Cloudflare Turnstile dashboard.</p>
 <label>Site key<input name="turnstile_site" maxlength="200" value="{{ old('turnstile_site', config('billing.site')) }}" autocomplete="off"></label>
 <label>Secret key<input type="password" name="turnstile_secret" maxlength="200" autocomplete="off"><small>{{ config('billing.secret') ? 'Leave blank to keep the current secret.' : 'Paste the secret key from Cloudflare.' }}</small></label>
 <button class="button">Save Turnstile keys</button>

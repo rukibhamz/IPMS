@@ -54,7 +54,7 @@
             <label>Application URL<input type="url" name="app_url" required value="{{ old('app_url', $site['app_url']) }}"><small>Use the address people will open, including https in production.</small></label>
             <label>Company name<input name="company" maxlength="100" value="{{ old('company', $site['company']) }}"></label>
             <label>Website URL<input type="url" name="website_url" maxlength="2048" value="{{ old('website_url', $site['website_url']) }}" placeholder="https://example.com"><small>After a request is submitted, visitors see a confirmation and return here in 10 seconds.</small></label>
-            <label>Turnstile site key<input name="turnstile_site" maxlength="200" value="{{ old('turnstile_site', $site['turnstile_site'] ?? '') }}" autocomplete="off"><small>Required for a public HTTPS site. Leave blank for a local preview.</small></label>
+            <label>Turnstile site key<input name="turnstile_site" maxlength="200" value="{{ old('turnstile_site', $site['turnstile_site'] ?? '') }}" autocomplete="off"><small>Required for a public HTTPS site so the request form and sign-in page can block bots. Leave blank for a local preview.</small></label>
             <label>Turnstile secret key<input type="password" name="turnstile_secret" maxlength="200" value="{{ old('turnstile_secret', $site['turnstile_secret'] ?? '') }}" autocomplete="off"></label>
             <button class="button">Continue</button>
         </form>
@@ -85,7 +85,7 @@
             <h2>Owner account</h2>
             <label>Your name<input name="name" required maxlength="120" value="{{ old('name') }}"></label>
             <label>Email address<input type="email" name="email" required value="{{ old('email') }}"></label>
-            <label>Workspace slug<input name="slug" required value="{{ old('slug', 'studio') }}"><small>The public request form will be /w/this-slug/request.</small></label>
+            <label>Workspace slug<input name="slug" required value="{{ old('slug', 'studio') }}"><small>After install, the site root opens the public request form. The same form is also at /w/this-slug/request.</small></label>
             <label>Password<input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
             <label>Confirm password<input type="password" name="password_confirmation" required minlength="12" autocomplete="new-password"><small>Use at least 12 characters.</small></label>
             <button class="button">Install</button>
