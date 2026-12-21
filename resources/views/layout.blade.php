@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title') · {{ isset($w) ? ($w->business_name ?: 'Invoicing') : 'Invoicing' }}</title>
 @php
-    $favicon = isset($w) ? $w->favicon : null;
+    $favicon = isset($w) ? ($w->favicon ?? null) : null;
     if (! $favicon && ! App\Support\Installer::guarding()) {
-        $favicon = App\Models\Workspace::query()->value('favicon');
+        $favicon = App\Models\Workspace::faviconHref();
     }
 @endphp
 <link rel="icon" href="{{ $favicon ?: '/favicon.ico' }}">
@@ -21,7 +21,7 @@
 @endforeach
 @endforeach
 </nav>
-<div class="sidefoot"><a href="{{ route('request',$w->slug) }}" target="_blank"><i data-lucide="square-arrow-out-up-right"></i>Public request form</a></div>
+<div class="sidefoot"><a href="{{ route('request') }}" target="_blank"><i data-lucide="square-arrow-out-up-right"></i>Public request form</a></div>
 </aside>
 <button id="shade" aria-label="Close navigation"></button>
 <header>

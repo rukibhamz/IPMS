@@ -4,7 +4,7 @@
 <div class="heading"><h1>{{ $page==='search'?'Search results':ucfirst($page) }}</h1>
 @if($page==='invoices')<a class="button" href="/invoices/new"><i data-lucide="plus"></i>New invoice</a>
 @elseif($page==='clients')<button class="button" data-open="client"><i data-lucide="plus"></i>New client</button>
-@elseif($page==='requests')<a class="button" href="{{ route('request',$w->slug) }}">Open request form <i data-lucide="arrow-up-right"></i></a>@endif</div>
+@elseif($page==='requests')<a class="button" href="{{ route('request') }}">Open request form <i data-lucide="arrow-up-right"></i></a>@endif</div>
 @if(isset($outstanding))<div class="row summary">Outstanding <b>{{ App\Billing\Money::show($outstanding) }}</b> · Overdue <b>{{ App\Billing\Money::show($late) }}</b></div>@endif
 <form class="row filter"><input aria-label="Search" type="search" name="q" placeholder="Search {{ $page==='search'?'workspace':$page }}" value="{{ request('q') }}">
 @if(in_array($page,['invoices','requests']))<select name="status" aria-label="Status" onchange="this.form.submit()"><option value="">All statuses</option>

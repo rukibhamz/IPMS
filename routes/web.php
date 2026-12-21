@@ -23,13 +23,15 @@ Route::middleware('throttle:40,1,public')->group(function () {
     Route::get('/login', [TeamController::class, 'loginPage'])->name('login');
     Route::post('/login', [TeamController::class, 'login'])->middleware('throttle:6,1,login');
     Route::match(['get', 'post'], '/join/{token}', [TeamController::class, 'join']);
-    Route::get('/w/{slug}/request', [GuestController::class, 'form'])->name('request');
-    Route::post('/w/{slug}/request', [GuestController::class, 'store'])->middleware('throttle:8,1');
+    Route::get('/request', [GuestController::class, 'form'])->name('request');
+    Route::post('/request', [GuestController::class, 'store'])->middleware('throttle:8,1');
+    Route::get('/w/{slug}/request', [GuestController::class, 'legacyForm']);
+    Route::post('/w/{slug}/request', [GuestController::class, 'legacyStore'])->middleware('throttle:8,1');
     Route::get('/w/{slug}/verify/{id}', [GuestController::class, 'verify'])->middleware('signed')->name('verify');
 });
 Route::get('/favicon.ico', function () {
     abort_if(Installer::guarding(), 404);
-    $favicon = Workspace::query()->value('favicon');
+    $favicon = Workspace::faviconHref();
     $parts = [];
     abort_unless(is_string($favicon) && preg_match('#^data:([^;,]+);base64,(.+)$#', $favicon, $parts) === 1, 404);
     $image = base64_decode($parts[2], true);
@@ -37,12 +39,7 @@ Route::get('/favicon.ico', function () {
 
     return response($image, 200, ['Content-Type' => $parts[1]]);
 });
-Route::get('/', function () {
-    $slug = Workspace::query()->value('slug');
-    abort_unless($slug, 404);
-
-    return redirect()->route('request', $slug);
-});
+Route::get('/', fn () => redirect()->route('request'));
 Route::middleware(['auth', Team::class])->group(function () {
     Route::post('/logout', [TeamController::class, 'logout']);
     Route::get('/dashboard', [InvoiceController::class, 'dashboard']);

@@ -11,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -49,17 +50,25 @@ class BillingTest extends TestCase
 
     public function test_root_opens_the_request_form()
     {
-        $this->get('/')->assertRedirect('/w/studio/request');
-        $this->get('/w/studio/request')->assertOk()->assertSee('Request a service');
+        $this->get('/')->assertRedirect('/request');
+        $this->get('/request')->assertOk()->assertSee('Request a service');
+        $this->get('/w/studio/request')->assertRedirect('/request');
+    }
+
+    public function test_pages_load_before_the_favicon_column_exists()
+    {
+        Schema::table('workspaces', fn ($table) => $table->dropColumn('favicon'));
+        $this->get('/request')->assertOk()->assertSee('Request a service');
+        $this->get('/login')->assertOk();
     }
 
     public function test_guest_and_verification()
     {
         Mail::fake();
         $this->w->update(['auto_send' => true]);
-        $this->post('/w/studio/request', $this->guest())->assertRedirect()->assertSessionHasNoErrors();
+        $this->post('/request', $this->guest())->assertRedirect()->assertSessionHasNoErrors();
         $this->w->update(['website_url' => 'https://example.com']);
-        $this->get('/w/studio/request')->assertSee('Your request has been submitted.')->assertSee('https://example.com')->assertSee('Returning to the website in');
+        $this->get('/request')->assertSee('Your request has been submitted.')->assertSee('https://example.com')->assertSee('Returning to the website in');
         $this->assertDatabaseHas('clients', ['full_name' => 'Original']);
         $this->assertDatabaseHas('invoices', ['total' => 10772, 'status' => 'Draft', 'number' => null]);
         Mail::assertQueued(Notice::class, 2);
@@ -77,12 +86,12 @@ class BillingTest extends TestCase
         $this->actingAs($this->owner);
         $this->post('/settings', ['logo' => UploadedFile::fake()->image('logo.png', 20, 20), 'business_name' => 'Sky Studio', 'prefix' => 'SK', 'terms' => 14, 'vat' => '7.50'])->assertSessionHasNoErrors();
         $this->get('/settings')->assertSee('Sky Studio')->assertSee('data:image/png')->assertSee('<strong hidden >Sky Studio</strong>', false);
-        $this->get('/w/studio/request')->assertSee('data:image/png')->assertDontSee('>Sky Studio<', false);
+        $this->get('/request')->assertSee('data:image/png')->assertDontSee('>Sky Studio<', false);
         $this->get('/dashboard')->assertSee('data:image/png')->assertDontSee('<span>Sky Studio</span>', false);
         $this->post('/settings', ['favicon' => UploadedFile::fake()->image('favicon.png', 32, 32), 'prefix' => 'SK', 'terms' => 14, 'vat' => '7.50'])->assertSessionHasNoErrors();
         $this->assertStringStartsWith('data:image/png', $this->w->fresh()->favicon);
         $this->get('/settings')->assertSee('Favicon preview')->assertSee($this->w->fresh()->favicon, false);
-        $this->get('/w/studio/request')->assertSee($this->w->fresh()->favicon, false);
+        $this->get('/request')->assertSee($this->w->fresh()->favicon, false);
         $this->post('/logout');
         $this->get('/login')->assertSee($this->w->fresh()->favicon, false);
         $this->get('/favicon.ico')->assertOk()->assertHeader('Content-Type', 'image/png');
@@ -199,13 +208,13 @@ class BillingTest extends TestCase
     public function test_public_form_and_token_limits()
     {
         Mail::fake();
-        $this->post('/w/studio/request', $this->guest() + ['website' => 'spam'])->assertSessionHasErrors('website');
+        $this->post('/request', $this->guest() + ['website' => 'spam'])->assertSessionHasErrors('website');
         $this->assertDatabaseCount('invoices', 0);
-        $this->get('/w/studio/request')->assertSee('name="full_name"', false)->assertSee('name="phone"', false)->assertSee('name="email"', false)->assertSee('required', false);
+        $this->get('/request')->assertSee('name="full_name"', false)->assertSee('name="phone"', false)->assertSee('name="email"', false)->assertSee('required', false);
         foreach (['full_name', 'phone', 'email'] as $field) {
             $payload = $this->guest();
             unset($payload[$field]);
-            $this->post('/w/studio/request', $payload)->assertSessionHasErrors($field);
+            $this->post('/request', $payload)->assertSessionHasErrors($field);
         }
         $this->assertDatabaseCount('invoices', 0);
         $this->actingAs($this->owner)->post('/settings/token')->assertSessionHas('webhook');
@@ -219,12 +228,12 @@ class BillingTest extends TestCase
     {
         Mail::fake();
         config(['billing.site' => 'site-key', 'billing.secret' => 'secret-key']);
-        $this->get('/w/studio/request')->assertSee('cf-turnstile')->assertSee('site-key');
-        $this->post('/w/studio/request', $this->guest())->assertSessionHasErrors('cf-turnstile-response');
+        $this->get('/request')->assertSee('cf-turnstile')->assertSee('site-key');
+        $this->post('/request', $this->guest())->assertSessionHasErrors('cf-turnstile-response');
         Http::fake(['challenges.cloudflare.com/*' => Http::sequence()->push(['success' => false])->push(['success' => true])]);
-        $this->post('/w/studio/request', $this->guest() + ['cf-turnstile-response' => 'token'])->assertSessionHasErrors('captcha');
+        $this->post('/request', $this->guest() + ['cf-turnstile-response' => 'token'])->assertSessionHasErrors('captcha');
         $this->assertDatabaseCount('invoices', 0);
-        $this->post('/w/studio/request', $this->guest() + ['cf-turnstile-response' => 'token'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->post('/request', $this->guest() + ['cf-turnstile-response' => 'token'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseCount('invoices', 1);
         $this->withToken('missing')->postJson('/api/w/studio/requests', $this->guest())->assertUnauthorized();
     }

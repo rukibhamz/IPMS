@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 class Workspace extends Model
 {
@@ -65,6 +67,20 @@ class Workspace extends Model
         }
 
         return sprintf('%s-%d-%04d', $kind === 'invoice' ? $this->prefix : 'REQ', $year, $n);
+    }
+
+    public static function faviconHref(): ?string
+    {
+        try {
+            if (! Schema::hasColumn('workspaces', 'favicon')) {
+                return null;
+            }
+            $favicon = static::query()->value('favicon');
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_string($favicon) && $favicon !== '' ? $favicon : null;
     }
 
     public function catalog()

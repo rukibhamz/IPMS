@@ -85,7 +85,7 @@
             <h2>Owner account</h2>
             <label>Your name<input name="name" required maxlength="120" value="{{ old('name') }}"></label>
             <label>Email address<input type="email" name="email" required value="{{ old('email') }}"></label>
-            <label>Workspace slug<input name="slug" required value="{{ old('slug', 'studio') }}"><small>After install, the site root opens the public request form. The same form is also at /w/this-slug/request.</small></label>
+            <label>Workspace slug<input name="slug" required value="{{ old('slug', 'studio') }}"><small>After install, the public request form is at /request.</small></label>
             <label>Password<input type="password" name="password" required minlength="12" autocomplete="new-password"></label>
             <label>Confirm password<input type="password" name="password_confirmation" required minlength="12" autocomplete="new-password"><small>Use at least 12 characters.</small></label>
             <button class="button">Install</button>

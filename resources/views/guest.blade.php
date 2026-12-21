@@ -48,7 +48,7 @@
                 @if($w->website_url)
                     <a class="button" id="return-link" href="{{ $w->website_url }}" target="_top" rel="noreferrer">Return to website <i data-lucide="arrow-right"></i></a>
                 @endif
-                <a class="button secondary" href="{{ route('request',$w->slug) }}">Request another service</a>
+                <a class="button secondary" href="{{ route('request') }}">Request another service</a>
             </div>
         </section>
     @elseif($blocked)

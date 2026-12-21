@@ -21,9 +21,9 @@ class GuestController extends Controller
         return response()->json($this->workspace($slug)->catalog()->get(['id', 'name', 'description', 'price_minor', 'unit']))->setCache(['public' => true, 'max_age' => 300]);
     }
 
-    public function form(string $slug)
+    public function form()
     {
-        $w = $this->workspace($slug);
+        $w = Workspace::query()->firstOrFail();
 
         return view('guest', [
             'w' => $w,
@@ -32,6 +32,13 @@ class GuestController extends Controller
             'turnstile' => Turnstile::configured(),
             'blocked' => Turnstile::enforce() && ! Turnstile::configured(),
         ]);
+    }
+
+    public function legacyForm(string $slug)
+    {
+        $this->workspace($slug);
+
+        return redirect()->route('request', status: 301);
     }
 
     public function api(Request $r, string $slug)
@@ -43,14 +50,21 @@ class GuestController extends Controller
         return response()->json(['reference' => $this->submit($r, $w)], 201);
     }
 
-    public function store(Request $r, string $slug)
+    public function store(Request $r)
     {
-        $w = $this->workspace($slug);
+        $w = Workspace::query()->firstOrFail();
         $r->validate(['website' => 'prohibited', 'services' => 'required|array|max:50']);
         Turnstile::verify($r);
         $r->merge(['services' => array_filter($r->input('services'), fn ($s) => isset($s['id']))]);
 
-        return redirect()->route('request', $slug)->with('confirmed_'.$w->id, $this->submit($r, $w));
+        return redirect()->route('request')->with('confirmed_'.$w->id, $this->submit($r, $w));
+    }
+
+    public function legacyStore(Request $r, string $slug)
+    {
+        $this->workspace($slug);
+
+        return $this->store($r);
     }
 
     public const CLIENT = ['full_name' => 'required|string|max:120', 'company_name' => 'nullable|string|max:120', 'phone' => 'required|string|max:40', 'email' => 'required|email|max:200', 'address' => 'required|string|max:500'];
@@ -77,6 +91,6 @@ class GuestController extends Controller
             }
         }, 3);
 
-        return redirect()->route('request', $slug)->with('confirmed_'.$w->id, 'Email verified');
+        return redirect()->route('request')->with('confirmed_'.$w->id, 'Email verified');
     }
 }

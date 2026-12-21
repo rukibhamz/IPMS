@@ -32,7 +32,7 @@ test("workspace branding, requests, invoice lifecycle and layouts", async ({
     await page.getByText("Save changes", { exact: true }).click();
     await expect(page.locator("#preview img")).toBeVisible();
     await expect(page.locator("#preview strong")).toBeHidden();
-    await page.goto("/w/demo/request");
+    await page.goto("/request");
     await expect(page.locator(".publicbrand img")).toBeVisible();
     await expect(page.locator(".publicbrand")).not.toContainText("Test Workshop");
     await page.locator(".service input[type=checkbox]").first().check();
