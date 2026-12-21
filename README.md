@@ -15,6 +15,8 @@ npm run build
 
 Point the browser at `/install`. The installer checks the server, connects MySQL or SQLite, saves the application URL and website URL, configures Resend, creates the owner account and then locks itself. After a client submits the request form, the page confirms that the request was submitted and returns to the website URL after 10 seconds.
 
+On Apache or cPanel, set the domain document root to the project's `public` directory when you can. If the host can only point at the project folder, keep the root `.htaccess` and `index.php` in place so `/install` is served from `public`. A plain **Forbidden** page means Apache never reached Laravel.
+
 Create a Resend API key and verify the sending domain before choosing Resend. Use a from-address on that domain. Log-only mail is available for a local preview.
 
 The command-line owner helper remains available after install: `php artisan app:create-owner studio owner@example.org`.
@@ -69,7 +71,7 @@ PHPUnit uses in-memory SQLite plus an isolated temporary database for simultaneo
 
 ## Deployment checklist
 
-- On Forge, Ploi or another VPS, set the document root to the project's **public** directory. Never expose the repository root. Serve HTTPS and restrict trusted hosts. Configure a new APP_KEY, APP_ENV=production, APP_DEBUG=false, LOCAL_DEMO=false, the HTTPS APP_URL and SESSION_SECURE_COOKIE=true. Keep SESSION_DRIVER=database for session invalidation.
+- On Forge, Ploi or another VPS, set the document root to the project's **public** directory. Never expose the repository root. On shared hosting that must use the project folder as the document root, upload the root `.htaccess` and `index.php` so requests are forwarded into `public`. Serve HTTPS and restrict trusted hosts. Configure a new APP_KEY, APP_ENV=production, APP_DEBUG=false, LOCAL_DEMO=false, the HTTPS APP_URL and SESSION_SECURE_COOKIE=true. Keep SESSION_DRIVER=database for session invalidation.
 - Prefer the browser installer on a new server. It writes the MySQL connection, owner account and Resend settings, then locks `/install`. Use a private database network and grant the application only the access it needs. Keep demo records out of production.
 - Configure TURNSTILE_SITE_KEY and TURNSTILE_SECRET for the actual domain. The production guest form requires both. An Owner can paste the keys under Settings after install. Local previews may use Cloudflare's always-pass test keys. PHP must be able to verify HTTPS certificates for Turnstile and Resend. On Windows, set curl.cainfo and openssl.cafile to a CA bundle if outbound HTTPS fails. Set MAIL_MAILER=resend, RESEND_API_KEY, a verified from-address and sender domain authentication. Confirm actual delivery and PDF rendering with a controlled mailbox before inviting clients. The installer uses QUEUE_CONNECTION=sync so mail sends without a separate worker. Switch to the database queue and a supervised worker when you want retries.
 - Deploy with `composer install --no-dev --optimize-autoloader`, `npm ci`, `npm run build`, `php artisan migrate --force`, `php artisan optimize` and `php artisan queue:restart`. Make storage and bootstrap/cache writable for the PHP worker. Supervise `php artisan queue:work --tries=3 --timeout=60` and run `php artisan schedule:run` every minute. The scheduler voids unpaid sent invoices 7 days after issue. Monitor failed jobs, logs, disk usage and /up.

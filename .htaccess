@@ -1,2 +1,8 @@
-# Apache must serve the public directory only.
-Require all denied
+# When the host document root is this folder, send every request into public/.
+# If the document root is already public/, Apache never reads this file.
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
