@@ -52,6 +52,8 @@
                 <a class="button secondary" href="{{ route('request',$w->slug) }}">Request another service</a>
             </div>
         </section>
+    @elseif($blocked)
+        <h2>This form is temporarily unavailable.</h2>
     @elseif($services->isEmpty())
         <h2>No services are available right now.</h2>
     @else
@@ -100,9 +102,9 @@
                     </label>
                 </div>
                 <input name="website" hidden tabindex="-1" autocomplete="off">
-                @if(config('billing.site'))
+                @if($turnstile)
                     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-                    <div class="cf-turnstile" data-sitekey="{{ config('billing.site') }}"></div>
+                    <div class="cf-turnstile" data-sitekey="{{ config('billing.site') }}" data-theme="light"></div>
                 @endif
                 <button class="button">Submit request <i data-lucide="arrow-right"></i></button>
             </section>

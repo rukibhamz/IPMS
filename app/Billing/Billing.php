@@ -6,6 +6,7 @@ use App\Mail\Notice;
 use App\Models\Workspace;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -56,10 +57,10 @@ class Billing
         }, 3);
     }
 
-    public function send(int $id, bool $automatic = false): void
+    public function send(int $id, bool $automatic = false, ?array $emails = null): void
     {
         $w = $this->w;
-        DB::transaction(function () use ($w, $id, $automatic) {
+        DB::transaction(function () use ($w, $id, $automatic, $emails) {
             $inv = $w->row('invoices', $id, true);
             if ($automatic && $inv->status !== 'Draft') {
                 return;
@@ -80,12 +81,25 @@ class Billing
             if ($req) {
                 $w->rows('service_requests')->where('id', $req->id)->update(['status' => 'Invoiced']);
             }
-            $w->audit('invoice', $id, 'Sent', ['number' => $number]);
-            $recipients = $w->recipients(json_decode($req->services ?? '[]'));
-            foreach (array_unique([$client->email, ...$recipients]) as $email) {
+            $chosen = $emails ?? $w->recipients(json_decode($req->services ?? '[]'));
+            $recipients = collect([$client->email, ...$chosen])->map(fn ($email) => strtolower(trim((string) $email)))->filter()->unique()->values();
+            $w->audit('invoice', $id, 'Sent', ['number' => $number, 'emails' => $recipients->all()]);
+            foreach ($recipients as $email) {
                 Mail::to($email)->queue(new Notice("Invoice $number", 'Your invoice for '.Money::show($inv->total).' is attached. Payment is due on '.$changes['due_date'].'.', null, $doc));
             }
         }, 3);
+    }
+
+    public function voidExpired(): int
+    {
+        $count = 0;
+        $ids = $this->w->rows('invoices')->where('status', 'Sent')->where('sent_at', '<=', now()->subDays(7)->toDateTimeString())->pluck('id');
+        foreach ($ids as $id) {
+            $this->transition((int) $id, 'void', ['void_reason' => 'Automatically voided after 7 days unpaid']);
+            $count++;
+        }
+
+        return $count;
     }
 
     public function transition(int $id, string $action, array $data): int
@@ -102,15 +116,15 @@ class Billing
             }
             if ($action === 'pay') {
                 abort_unless($i->status === 'Sent', 409);
-                $w->add('payments', ['invoice_id' => $id, 'amount_minor' => $i->total, 'recorded_by' => auth()->id()] + $data);
+                $w->add('payments', ['invoice_id' => $id, 'amount_minor' => $i->total, 'recorded_by' => Auth::id()] + $data);
                 $changes = ['status' => 'Paid', 'paid_at' => $data['paid_at']];
             } else {
                 abort_unless(in_array($i->status, ['Sent', 'Draft']), 409);
                 $changes = ['status' => 'Void', 'void_reason' => $data['void_reason']];
                 $w->rows('service_requests')->where('invoice_id', $id)->update(['status' => 'Declined']);
             }
-            $w->rows('invoices')->where('id',$id)->update($changes);
-            $w->audit('invoice',$id,$changes['status'],$data);
+            $w->rows('invoices')->where('id', $id)->update($changes);
+            $w->audit('invoice', $id, $changes['status'], $data);
 
             return $id;
         });

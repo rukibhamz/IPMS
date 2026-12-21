@@ -48,6 +48,14 @@ if (request) {
         if (!count) cards[0].querySelector("input").setCustomValidity(note.textContent);
     }
     request.addEventListener("input", update);
+    request.addEventListener("submit", (event) => {
+        const widget = request.querySelector(".cf-turnstile");
+        const token = request.querySelector("[name=cf-turnstile-response]");
+        if (widget && !token?.value) {
+            event.preventDefault();
+            note.textContent = "Complete the verification before submitting.";
+        }
+    });
     window.addEventListener("pageshow", update);
     update();
 }

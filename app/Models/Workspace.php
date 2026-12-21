@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class Workspace extends Model
@@ -45,7 +46,7 @@ class Workspace extends Model
 
     public function audit(string $entity, int $id, string $action, array $changes = []): void
     {
-        $this->add('audit_logs', ['actor_id' => auth()->id(), 'entity' => $entity, 'entity_id' => $id, 'action' => $action, 'changes' => json_encode($changes)]);
+        $this->add('audit_logs', ['actor_id' => Auth::id(), 'entity' => $entity, 'entity_id' => $id, 'action' => $action, 'changes' => json_encode($changes)]);
     }
 
     public function number(string $kind): string

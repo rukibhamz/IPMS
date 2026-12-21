@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>@yield('title') · {{ $w->business_name??'Invoicing' }}</title>
+<title>@yield('title') · {{ isset($w) ? ($w->business_name ?: 'Invoicing') : 'Invoicing' }}</title>
 @vite('resources/js/app.js')</head>
 <body class="{{ isset($member)?'team':'public' }} @yield('bodyClass')">
 @if(isset($member))
@@ -21,13 +21,13 @@
 <button class="plain" aria-label="Toggle navigation" id="menu"><i data-lucide="panel-left"></i></button>
 <form class="search" action="/search"><i data-lucide="search"></i><input type="search" name="q" aria-label="Search workspace" placeholder="Search invoices, clients..." value="{{ request()->is('search')?request('q'):'' }}"><kbd>Ctrl K</kbd></form>
 <details class="dropdown"><summary aria-label="Notifications" class="bell"><i data-lucide="bell"></i>@if($pending)<b></b>@endif</summary>
-<div><strong>Notifications</strong><a href="/requests?status=New">{{ $pending?:'No' }} new {{ Str::plural('request',$pending) }} <i data-lucide="arrow-right"></i></a></div></details>
+<div><strong>Notifications</strong><a href="/requests?status=New">{{ $pending?:'No' }} new {{ Str::plural('request', (int) $pending) }} <i data-lucide="arrow-right"></i></a></div></details>
 <details class="dropdown profile"><summary><span class="avatar">{{ collect(explode(' ',$user->name))->take(2)->map(fn($s)=>mb_substr($s,0,1))->join('') }}</span><span>{{ $user->name }}<small>{{ $member->role }}</small></span><i data-lucide="chevron-down"></i></summary>
 <div><a href="/settings">Workspace settings</a><a href="/users">Manage users</a><form method="post" action="/logout">@csrf<button class="plain">Sign out</button></form></div></details>
 </header>
 @endif
 <main>
-@if($errors->any() && !View::hasSection('bodyClass'))<div class="notice error" role="alert">{{ $errors->first() }}</div>@endif
+@if($errors->any() && View::getSection('bodyClass') !== 'enquiry')<div class="notice error" role="alert">{{ $errors->first() }}</div>@endif
 @if(session('success'))<div class="notice" role="status">{{ session('success') }}</div>@endif
 @yield('body')
 </main>

@@ -1,0 +1,54 @@
+.install main {
+    max-width: 46rem;
+}
+.install-shell {
+    display: grid;
+    gap: 1rem;
+}
+.install-kicker {
+    color: var(--red);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-size: 0.78rem;
+}
+.install h1 span {
+    color: var(--red);
+}
+.install-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0.4rem 0 0.6rem;
+    list-style: none;
+}
+.install-steps li {
+    border: 1px solid var(--line);
+    background: white;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.86rem;
+    color: var(--sub);
+}
+.install-steps .current {
+    border-color: var(--ink);
+    color: var(--ink);
+    font-weight: 700;
+}
+.install-checks {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.45rem;
+}
+.install-checks .ok::before {
+    content: "Ready · ";
+    color: #1f7a46;
+    font-weight: 700;
+}
+.install-checks .bad::before {
+    content: "Fix · ";
+    color: var(--red);
+    font-weight: 700;
+}

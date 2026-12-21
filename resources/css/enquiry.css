@@ -93,6 +93,7 @@
 .enquiry .fields input:focus,.enquiry textarea:focus { outline-color:var(--red); }
 .enquiry .button { padding:.98rem 1.65rem; font-size:1.05rem; gap:1.15rem; }
 .enquiry-columns .button { margin-top:1.55rem; }
+.cf-turnstile { margin-top:1.15rem; }
 .acknowledgement { max-width:44rem; gap:1rem; }
 .acknowledgement > svg.lucide { width:3.2rem; height:3.2rem; color:#16815c; }
 .acknowledgement p { font-weight:400; font-size:1.125rem; }

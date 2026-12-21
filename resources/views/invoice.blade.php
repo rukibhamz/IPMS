@@ -22,12 +22,19 @@
 <div class="sums"><div>Subtotal <b>{{ App\Billing\Money::show($i->subtotal) }}</b></div><div>VAT ({{ App\Billing\Money::decimal($i->vat) }}%) <b>{{ App\Billing\Money::show($i->tax) }}</b></div><h2>Total <span>{{ App\Billing\Money::show($i->total) }}</span></h2></div></div>
 @if($payment)<p>Paid on {{ $payment->paid_at }} by {{ $payment->method }} · {{ $payment->reference }}</p>@endif
 @if($i->void_reason)<p>Voided · {{ $i->void_reason }}</p>@endif
+@if($i->status==='Sent')<small>Unpaid invoices void automatically 7 days after sending.</small>@endif
 <p>{{ $company->footer }}</p></section>
 <div class="actions"><form method="post" action="{{ $base }}/duplicate">@csrf<button class="button secondary"><i data-lucide="copy"></i>Duplicate</button></form>
 @if(in_array($i->status,['Draft','Sent']))<button class="textlink" data-open="void">Void invoice</button>@endif</div>
 @foreach(['send'=>'Send invoice','pay'=>'Mark as paid','void'=>'Void invoice'] as $action=>$name)
 <dialog id="{{ $action }}"><form method="post" class="stack" action="{{ $base }}/{{ $action }}">@csrf<h2>{{ $name }}</h2>
-@if($action==='send')<p>Issue the invoice to {{ $client->email }} and lock it for editing? A PDF will be queued for delivery.</p>
+@if($action==='send')<p>Issue this invoice and lock it for editing. The PDF is always emailed to the client.</p>
+<label class="check"><input type="checkbox" checked disabled> {{ $client->email }} · Client</label>
+<input type="hidden" name="emails[]" value="{{ $client->email }}">
+@foreach($choices as $email)@continue(strtolower($email)===strtolower($client->email))
+<label class="check"><input type="checkbox" name="emails[]" value="{{ $email }}" checked> {{ $email }}</label>
+@endforeach
+<label>Additional emails<input name="extra_emails" maxlength="1000" placeholder="accounts@example.com, finance@example.com"><small>Separate extra addresses with commas. Each selected address receives the invoice PDF.</small></label>
 @if($req&&!$req->verified_at)<strong>This request’s email is unverified. Check the address before sending.</strong>@endif
 @if(config('mail.default')==='log')<small>Local mail is logged only.</small>@endif
 @elseif($action==='pay')<p>Record full payment of {{ App\Billing\Money::show($i->total) }}.</p><label>Payment date<input name="paid_at" type="date" required max="{{ today()->toDateString() }}" value="{{ today()->toDateString() }}"></label>

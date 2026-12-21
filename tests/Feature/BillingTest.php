@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -51,6 +52,8 @@ class BillingTest extends TestCase
         Mail::fake();
         $this->w->update(['auto_send' => true]);
         $this->post('/w/studio/request', $this->guest())->assertRedirect()->assertSessionHasNoErrors();
+        $this->w->update(['website_url' => 'https://example.com']);
+        $this->get('/w/studio/request')->assertSee('Your request has been submitted.')->assertSee('https://example.com')->assertSee('Returning to the website in');
         $this->assertDatabaseHas('clients', ['full_name' => 'Original']);
         $this->assertDatabaseHas('invoices', ['total' => 10772, 'status' => 'Draft', 'number' => null]);
         Mail::assertQueued(Notice::class, 2);
@@ -142,15 +145,84 @@ class BillingTest extends TestCase
         $this->assertDatabaseCount('memberships', 2);
     }
 
+    public function test_send_uses_selected_emails_and_always_includes_the_client()
+    {
+        Mail::fake();
+        $this->actingAs($this->owner)->post('/invoices/new', $this->draft())->assertRedirect();
+        $this->get('/invoices/1')->assertSee('client@example.test')->assertSee('team@example.test')->assertSee('PDF is always emailed to the client');
+        $this->post('/invoices/1/send', ['emails' => ['copy@example.test'], 'extra_emails' => 'accounts@example.test'])->assertRedirect();
+        Mail::assertQueued(Notice::class, function ($mail) {
+            $mail->build();
+
+            return $mail->hasTo('client@example.test') && str_starts_with($mail->rawAttachments[0]['data'], '%PDF');
+        });
+        Mail::assertQueued(Notice::class, fn ($mail) => $mail->hasTo('copy@example.test'));
+        Mail::assertQueued(Notice::class, fn ($mail) => $mail->hasTo('accounts@example.test'));
+        Mail::assertNotQueued(Notice::class, fn ($mail) => $mail->hasTo('team@example.test'));
+    }
+
+    public function test_unpaid_invoices_void_after_seven_days()
+    {
+        Mail::fake();
+        $this->actingAs($this->owner)->post('/invoices/new', $this->draft())->assertRedirect();
+        $this->post('/invoices/1/send')->assertRedirect();
+        $this->travel(6)->days();
+        $this->artisan('app:void-expired-invoices')->assertSuccessful();
+        $this->assertDatabaseHas('invoices', ['id' => 1, 'status' => 'Sent']);
+        $this->travel(2)->days();
+        $this->artisan('app:void-expired-invoices')->expectsOutputToContain('1 unpaid invoice')->assertSuccessful();
+        $this->assertDatabaseHas('invoices', ['id' => 1, 'status' => 'Void', 'void_reason' => 'Automatically voided after 7 days unpaid']);
+        $this->post('/invoices/new', $this->draft())->assertRedirect();
+        $this->post('/invoices/2/send')->assertRedirect();
+        $this->post('/invoices/2/pay', ['paid_at' => today()->toDateString(), 'method' => 'Cash'])->assertRedirect();
+        $this->travel(8)->days();
+        $this->artisan('app:void-expired-invoices')->assertSuccessful();
+        $this->assertDatabaseHas('invoices', ['id' => 2, 'status' => 'Paid']);
+    }
+
     public function test_public_form_and_token_limits()
     {
         Mail::fake();
         $this->post('/w/studio/request', $this->guest() + ['website' => 'spam'])->assertSessionHasErrors('website');
+        $this->assertDatabaseCount('invoices', 0);
+        $this->get('/w/studio/request')->assertSee('name="full_name"', false)->assertSee('name="phone"', false)->assertSee('name="email"', false)->assertSee('required', false);
+        foreach (['full_name', 'phone', 'email'] as $field) {
+            $payload = $this->guest();
+            unset($payload[$field]);
+            $this->post('/w/studio/request', $payload)->assertSessionHasErrors($field);
+        }
         $this->assertDatabaseCount('invoices', 0);
         $this->actingAs($this->owner)->post('/settings/token')->assertSessionHas('webhook');
         $key = session('webhook');
         $this->assertSame(hash('sha256', $key), $this->w->fresh()->webhook_hash);
         RateLimiter::increment('hook:'.$this->w->id, 60, 60);
         $this->withToken($key)->postJson('/api/w/studio/requests', $this->guest())->assertTooManyRequests();
+    }
+
+    public function test_turnstile_protects_the_public_request_form()
+    {
+        Mail::fake();
+        config(['billing.site' => 'site-key', 'billing.secret' => 'secret-key']);
+        $this->get('/w/studio/request')->assertSee('cf-turnstile')->assertSee('site-key');
+        $this->post('/w/studio/request', $this->guest())->assertSessionHasErrors('cf-turnstile-response');
+        Http::fake(['challenges.cloudflare.com/*' => Http::sequence()->push(['success' => false])->push(['success' => true])]);
+        $this->post('/w/studio/request', $this->guest() + ['cf-turnstile-response' => 'token'])->assertSessionHasErrors('captcha');
+        $this->assertDatabaseCount('invoices', 0);
+        $this->post('/w/studio/request', $this->guest() + ['cf-turnstile-response' => 'token'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('invoices', 1);
+        $this->withToken('missing')->postJson('/api/w/studio/requests', $this->guest())->assertUnauthorized();
+    }
+
+    public function test_owner_can_save_turnstile_keys()
+    {
+        $env = tempnam(sys_get_temp_dir(), 'env');
+        copy(base_path('.env.example'), $env);
+        config(['billing.env_path' => $env]);
+        $this->actingAs($this->owner)->get('/settings')->assertSee('Cloudflare Turnstile');
+        $this->post('/settings/turnstile', ['turnstile_site' => 'live-site', 'turnstile_secret' => 'live-secret'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('live-site', config('billing.site'));
+        $this->assertStringContainsString('TURNSTILE_SITE_KEY=live-site', file_get_contents($env));
+        $this->assertStringContainsString('TURNSTILE_SECRET=live-secret', file_get_contents($env));
+        @unlink($env);
     }
 }

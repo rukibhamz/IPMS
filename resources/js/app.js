@@ -258,3 +258,5 @@ import "./forms.js";
 import "../css/forms.css";
 import "../css/enquiry.css";
 import "./enquiry.js";
+import "../css/install.css";
+import "./install.js";

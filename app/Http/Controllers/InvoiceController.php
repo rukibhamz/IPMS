@@ -155,7 +155,12 @@ class InvoiceController extends Controller
         $i = $w->row('invoices', $id);
         $doc = json_decode($i->snapshot ?? '{}', true);
 
-        return view('invoice', ['i' => $i, 'client' => (object) ($doc['client'] ?? $w->row('clients', $i->client_id)), 'company' => (object) ($doc['company'] ?? $w), 'req' => $w->rows('service_requests')->where('invoice_id', $id)->first(), 'payment' => $w->rows('payments')->where('invoice_id', $id)->first()]);
+        $req = $w->rows('service_requests')->where('invoice_id', $id)->first();
+        $client = (object) ($doc['client'] ?? $w->row('clients', $i->client_id));
+        $team = $w->rows('memberships')->join('users', 'users.id', '=', 'memberships.user_id')->where('memberships.active', true)->pluck('users.email');
+        $choices = collect([$client->email, ...$w->recipients(json_decode($req->services ?? '[]')), ...$team])->map(fn ($email) => strtolower(trim((string) $email)))->filter()->unique()->values();
+
+        return view('invoice', ['i' => $i, 'client' => $client, 'company' => (object) ($doc['company'] ?? $w), 'req' => $req, 'payment' => $w->rows('payments')->where('invoice_id', $id)->first(), 'choices' => $choices]);
     }
 
     public function pdf(Workspace $w, int $id)
@@ -169,7 +174,15 @@ class InvoiceController extends Controller
     public function action(Request $r, Billing $billing, int $id, string $action)
     {
         if ($action === 'send') {
-            $billing->send($id);
+            $data = $r->validate(['emails' => 'nullable|array|max:30', 'emails.*' => 'required|email|max:180', 'extra_emails' => 'nullable|string|max:1000']);
+            $extra = collect(explode(',', (string) ($data['extra_emails'] ?? '')))->map(fn ($email) => strtolower(trim($email)))->filter();
+            foreach ($extra as $email) {
+                if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    return back()->withErrors(['extra_emails' => 'Use valid email addresses separated by commas.']);
+                }
+            }
+            $selected = [...($data['emails'] ?? []), ...$extra->all()];
+            $billing->send($id, false, $r->exists('emails') || $extra->isNotEmpty() ? $selected : null);
         } else {
             $data = match ($action) {
                 'pay' => $r->validate(['method' => 'required|in:Bank transfer,Cash,Cheque,Other', 'reference' => 'nullable|string|max:150', 'paid_at' => 'required|date_format:Y-m-d|before_or_equal:today']),

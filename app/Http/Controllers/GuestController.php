@@ -4,24 +4,24 @@ namespace App\Http\Controllers;
 
 use App\Billing\Billing;
 use App\Models\Workspace;
+use App\Support\Turnstile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 
 class GuestController extends Controller
 {
-    private function workspace($slug)
+    private function workspace(string $slug)
     {
         return Workspace::whereSlug($slug)->firstOrFail();
     }
 
-    public function catalog($slug)
+    public function catalog(string $slug)
     {
         return response()->json($this->workspace($slug)->catalog()->get(['id', 'name', 'description', 'price_minor', 'unit']))->setCache(['public' => true, 'max_age' => 300]);
     }
 
-    public function form($slug)
+    public function form(string $slug)
     {
         $w = $this->workspace($slug);
 
@@ -29,10 +29,12 @@ class GuestController extends Controller
             'w' => $w,
             'services' => $w->catalog()->get(),
             'confirmation' => session('confirmed_'.$w->id),
+            'turnstile' => Turnstile::configured(),
+            'blocked' => Turnstile::enforce() && ! Turnstile::configured(),
         ]);
     }
 
-    public function api(Request $r, $slug)
+    public function api(Request $r, string $slug)
     {
         $w = $this->workspace($slug);
         abort_unless($w->webhook_hash && $r->bearerToken() && hash_equals($w->webhook_hash, hash('sha256', $r->bearerToken())), 401);
@@ -41,18 +43,11 @@ class GuestController extends Controller
         return response()->json(['reference' => $this->submit($r, $w)], 201);
     }
 
-    public function store(Request $r, $slug)
+    public function store(Request $r, string $slug)
     {
         $w = $this->workspace($slug);
         $r->validate(['website' => 'prohibited', 'services' => 'required|array|max:50']);
-        if (config('billing.secret') || app()->environment('production')) {
-            abort_unless(config('billing.secret') && config('billing.site'), 503);
-            $r->validate(['cf-turnstile-response' => 'required|string|max:2048']);
-            $result = Http::asForm()->timeout(8)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', ['secret' => config('billing.secret'), 'response' => $r->input('cf-turnstile-response'), 'remoteip' => $r->ip()]);
-            if (! $result->json('success')) {
-                return back()->withErrors(['captcha' => 'Complete the verification again.'])->withInput();
-            }
-        }
+        Turnstile::verify($r);
         $r->merge(['services' => array_filter($r->input('services'), fn ($s) => isset($s['id']))]);
 
         return redirect()->route('request', $slug)->with('confirmed_'.$w->id, $this->submit($r, $w));
@@ -60,7 +55,7 @@ class GuestController extends Controller
 
     public const CLIENT = ['full_name' => 'required|string|max:120', 'company_name' => 'nullable|string|max:120', 'phone' => 'required|string|max:40', 'email' => 'required|email|max:200', 'address' => 'required|string|max:500'];
 
-    private function submit($r, $w)
+    private function submit(Request $r, Workspace $w)
     {
         $data = $r->validate(self::CLIENT + ['details' => 'nullable|string|max:2000', 'services' => 'required|array|min:1|max:50', 'services.*.id' => 'required|integer|distinct', 'services.*.quantity' => 'required|integer|min:1|max:999']);
         abort_unless(RateLimiter::attempt('request:'.$w->id.':'.strtolower($data['email']), 8, fn () => true, 3600), 429);
@@ -68,7 +63,7 @@ class GuestController extends Controller
         return (new Billing($w))->request($data);
     }
 
-    public function verify($slug, int $id)
+    public function verify(string $slug, int $id)
     {
         $w = $this->workspace($slug);
         DB::transaction(function () use ($w, $id) {

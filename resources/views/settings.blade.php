@@ -29,5 +29,14 @@
 <label class="check"><input type="checkbox" name="auto_send" value="1" @checked($w->auto_send)>Automatically send invoices after the client verifies their request</label>
 <button class="button">Save invoice settings</button></section>
 </form>
-@if($member->role==='Owner')<form method="post" action="/settings/token" class="panel block stack" onsubmit="return confirm('Generate a token? Any previous token will stop working.')">@csrf<h2>WordPress integration</h2><p>Request endpoint</p><code>{{ url('/api/w/'.$w->slug.'/requests') }}</code><button class="button secondary">{{ $w->webhook_hash?'Rotate':'Generate' }} webhook token</button></form>@endif
+@if($member->role==='Owner')
+<form method="post" action="/settings/turnstile" class="panel block stack">@csrf
+<h2>Cloudflare Turnstile</h2>
+<p>The public request form uses these keys to stop automated submissions. Add the site hostname in the Cloudflare Turnstile dashboard.</p>
+<label>Site key<input name="turnstile_site" maxlength="200" value="{{ old('turnstile_site', config('billing.site')) }}" autocomplete="off"></label>
+<label>Secret key<input type="password" name="turnstile_secret" maxlength="200" autocomplete="off"><small>{{ config('billing.secret') ? 'Leave blank to keep the current secret.' : 'Paste the secret key from Cloudflare.' }}</small></label>
+<button class="button">Save Turnstile keys</button>
+</form>
+<form method="post" action="/settings/token" class="panel block stack" onsubmit="return confirm('Generate a token? Any previous token will stop working.')">@csrf<h2>WordPress integration</h2><p>Request endpoint</p><code>{{ url('/api/w/'.$w->slug.'/requests') }}</code><button class="button secondary">{{ $w->webhook_hash?'Rotate':'Generate' }} webhook token</button></form>
+@endif
 @endsection

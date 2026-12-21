@@ -1,5 +1,6 @@
 <?php
 
+use App\Billing\Billing;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Artisan;
@@ -16,4 +17,12 @@ Artisan::command('app:create-owner {slug} {email}', function () {
     });
     $this->info('Workspace created.');
 });
+Artisan::command('app:void-expired-invoices', function () {
+    $count = 0;
+    foreach (Workspace::all() as $workspace) {
+        $count += (new Billing($workspace))->voidExpired();
+    }
+    $this->info($count.' unpaid invoice'.($count === 1 ? '' : 's').' voided.');
+})->purpose('Void unpaid sent invoices 7 days after they were issued');
 Schedule::command('queue:prune-failed --hours=168')->daily();
+Schedule::command('app:void-expired-invoices')->hourly();

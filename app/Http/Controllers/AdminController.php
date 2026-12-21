@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Billing\Money;
 use App\Models\Workspace;
+use App\Support\Turnstile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -54,12 +56,27 @@ class AdminController extends Controller
 
     public function rotate(Workspace $w)
     {
-        abort_unless($w->rows('memberships')->where('user_id', auth()->id())->value('role') === 'Owner', 403);
+        abort_unless($w->rows('memberships')->where('user_id', Auth::id())->value('role') === 'Owner', 403);
         $token = Str::random(64);
         $w->update(['webhook_hash' => hash('sha256', $token)]);
         $w->audit('workspace', $w->id, 'Rotated token');
 
         return back()->with('webhook', $token);
+    }
+
+    public function turnstile(Workspace $w, Request $r)
+    {
+        abort_unless($w->rows('memberships')->where('user_id', Auth::id())->value('role') === 'Owner', 403);
+        $data = $r->validate([
+            'turnstile_site' => 'nullable|string|max:200',
+            'turnstile_secret' => 'nullable|string|max:200',
+        ]);
+        $site = $data['turnstile_site'] ?? '';
+        $secret = filled($data['turnstile_secret'] ?? null) ? $data['turnstile_secret'] : (filled($site) ? config('billing.secret') : '');
+        Turnstile::save($site, $secret);
+        $w->audit('workspace', $w->id, 'Updated Turnstile');
+
+        return back()->with('success', Turnstile::configured() ? 'Turnstile is protecting the public request form.' : 'Turnstile keys were cleared.');
     }
 
     public function services(Workspace $w, Request $r)
@@ -88,11 +105,11 @@ class AdminController extends Controller
             }
             $s = $w->row('services', $id, true);
             if ($s->price_minor !== $d['price_minor']) {
-                $w->add('service_price_histories', ['service_id' => $id, 'changed_by' => auth()->id(), 'old_price' => $s->price_minor, 'new_price' => $d['price_minor']]);
+                $w->add('service_price_histories', ['service_id' => $id, 'changed_by' => Auth::id(), 'old_price' => $s->price_minor, 'new_price' => $d['price_minor']]);
             }
-            $w->rows('services')->where('id',$id)->update($d);
+            $w->rows('services')->where('id', $id)->update($d);
         });
 
-        return back()->with('success','Service saved.');
+        return back()->with('success', 'Service saved.');
     }
 }

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\GuestController;
+use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TeamController;
 use App\Http\Middleware\Team;
@@ -10,6 +11,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('id', '[0-9]+');
+Route::middleware('throttle:20,1,install')->group(function () {
+    Route::get('/install', [InstallController::class, 'show']);
+    Route::post('/install/requirements', [InstallController::class, 'requirements']);
+    Route::post('/install/database', [InstallController::class, 'database']);
+    Route::post('/install/site', [InstallController::class, 'site']);
+    Route::post('/install/mail', [InstallController::class, 'mail']);
+    Route::post('/install/finish', [InstallController::class, 'finish']);
+});
 Route::middleware('throttle:40,1,public')->group(function () {
     Route::get('/login', [TeamController::class, 'loginPage'])->name('login');
     Route::post('/login', [TeamController::class, 'login'])->middleware('throttle:6,1,login');
@@ -45,6 +54,7 @@ Route::middleware(['auth', Team::class])->group(function () {
     Route::get('/settings', [AdminController::class, 'settings']);
     Route::post('/settings', [AdminController::class, 'save']);
     Route::post('/settings/token', [AdminController::class, 'rotate']);
+    Route::post('/settings/turnstile', [AdminController::class, 'turnstile']);
     Route::get('/services', [AdminController::class, 'services']);
     Route::post('/services/{id?}', [AdminController::class, 'service']);
     Route::get('/users', [TeamController::class, 'index']);
