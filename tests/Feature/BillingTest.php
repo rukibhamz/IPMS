@@ -88,7 +88,7 @@ class BillingTest extends TestCase
         $this->get('/settings')->assertSee('Sky Studio')->assertSee('data:image/png')->assertSee('<strong hidden >Sky Studio</strong>', false);
         $this->get('/request')->assertSee('data:image/png')->assertDontSee('>Sky Studio<', false);
         $this->get('/dashboard')->assertSee('data:image/png')->assertDontSee('<span>Sky Studio</span>', false);
-        $this->post('/settings', ['favicon' => UploadedFile::fake()->image('favicon.png', 32, 32), 'prefix' => 'SK', 'terms' => 14, 'vat' => '7.50'])->assertSessionHasNoErrors();
+        $this->post('/settings', ['favicon' => UploadedFile::fake()->image('favicon.png', 800, 600), 'prefix' => 'SK', 'terms' => 14, 'vat' => '7.50'])->assertSessionHasNoErrors();
         $this->assertStringStartsWith('data:image/png', $this->w->fresh()->favicon);
         $this->get('/settings')->assertSee('Favicon preview')->assertSee($this->w->fresh()->favicon, false);
         $this->get('/request')->assertSee($this->w->fresh()->favicon, false);

@@ -16,7 +16,7 @@
 <label>Company logo<input type="file" accept="image/png,image/jpeg" name="logo"><small>PNG or JPEG up to 1 MB and 2400 × 2400 pixels.</small></label>
 @if($w->logo)<label class="check"><input type="checkbox" name="remove_logo" value="1">Remove logo</label>@endif
 <div id="favicon-preview"><img alt="Favicon preview" @if($w->favicon ?? null) src="{{ $w->favicon }}" @else hidden @endif></div>
-<label>Favicon<input type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,.ico" name="favicon"><small>PNG, JPEG, WebP or ICO up to 512 KB. Use a square image up to 512 × 512 pixels.</small></label>
+<label>Favicon<input type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,.ico" name="favicon"><small>PNG, JPEG, WebP or ICO up to 512 KB.</small></label>
 @if($w->favicon ?? null)<label class="check"><input type="checkbox" name="remove_favicon" value="1">Remove favicon</label>@endif</div>
 </div>
 <div class="actions"><button class="button">Save changes</button></div>

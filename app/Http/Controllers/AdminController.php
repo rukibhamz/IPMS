@@ -50,9 +50,6 @@ class AdminController extends Controller
         }
         if ($r->hasFile('favicon')) {
             $f = $r->file('favicon');
-            if (strtolower($f->getClientOriginalExtension()) !== 'ico') {
-                $r->validate(['favicon' => 'dimensions:max_width=512,max_height=512']);
-            }
             $mime = $f->getMimeType() ?: 'image/png';
             if (strtolower($f->getClientOriginalExtension()) === 'ico') {
                 $mime = 'image/x-icon';
