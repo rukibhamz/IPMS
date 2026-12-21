@@ -1,0 +1,54 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\GuestController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\TeamController;
+use App\Http\Middleware\Team;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+Route::pattern('id', '[0-9]+');
+Route::middleware('throttle:40,1,public')->group(function () {
+    Route::get('/login', [TeamController::class, 'loginPage'])->name('login');
+    Route::post('/login', [TeamController::class, 'login'])->middleware('throttle:6,1,login');
+    Route::match(['get', 'post'], '/join/{token}', [TeamController::class, 'join']);
+    Route::get('/w/{slug}/request', [GuestController::class, 'form'])->name('request');
+    Route::post('/w/{slug}/request', [GuestController::class, 'store'])->middleware('throttle:8,1');
+    Route::get('/w/{slug}/verify/{id}', [GuestController::class, 'verify'])->middleware('signed')->name('verify');
+});
+Route::get('/', function () {
+    if (! Auth::check() && app()->environment('local') && config('billing.demo') && in_array(request()->ip(), ['127.0.0.1', '::1']) && in_array(request()->getHost(), ['localhost', '127.0.0.1']) && ! session('signed_out')) {
+        $demo = User::whereEmail('demo@example.test')->first();
+        if ($demo) {
+            Auth::login($demo);
+        }
+    }
+
+    return redirect(Auth::check() ? '/dashboard' : '/login');
+});
+Route::middleware(['auth', Team::class])->group(function () {
+    Route::post('/logout', [TeamController::class, 'logout']);
+    Route::get('/dashboard', [InvoiceController::class, 'dashboard']);
+    Route::get('/invoices/new', [InvoiceController::class, 'edit']);
+    Route::post('/invoices/new', [InvoiceController::class, 'save']);
+    Route::get('/invoices/{id}', [InvoiceController::class, 'show'])->whereNumber('id');
+    Route::get('/invoices/{id}/edit', [InvoiceController::class, 'edit']);
+    Route::post('/invoices/{id}/edit', [InvoiceController::class, 'save']);
+    Route::get('/invoices/{id}/pdf', [InvoiceController::class, 'pdf']);
+    Route::post('/invoices/{id}/{action}', [InvoiceController::class, 'action'])->whereIn('action', ['send', 'pay', 'void', 'duplicate']);
+    Route::get('/requests/{id}', [InvoiceController::class, 'review']);
+    Route::post('/requests/{id}', [InvoiceController::class, 'updateRequest']);
+    Route::get('/{page}', [InvoiceController::class, 'index'])->whereIn('page', ['clients', 'payments', 'invoices', 'requests', 'search']);
+    Route::post('/clients/{id?}', [InvoiceController::class, 'client']);
+    Route::get('/settings', [AdminController::class, 'settings']);
+    Route::post('/settings', [AdminController::class, 'save']);
+    Route::post('/settings/token', [AdminController::class, 'rotate']);
+    Route::get('/services', [AdminController::class, 'services']);
+    Route::post('/services/{id?}', [AdminController::class, 'service']);
+    Route::get('/users', [TeamController::class, 'index']);
+    Route::post('/users', [TeamController::class, 'invite']);
+    Route::post('/users/{id}', [TeamController::class, 'change']);
+    Route::post('/invitations/{id}', [TeamController::class, 'manage']);
+});

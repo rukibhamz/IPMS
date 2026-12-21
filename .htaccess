@@ -1,0 +1,2 @@
+# Apache must serve the public directory only.
+Require all denied
