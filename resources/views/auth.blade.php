@@ -15,5 +15,5 @@
 @endif
 <button class="button">@yield('title') <i data-lucide="arrow-right"></i></button></form>
 @endif
-@if(!isset($invite)&&config('billing.demo')&&app()->environment('local'))<a class="textlink" href="/dashboard">Open local demo</a>@endif
+@if(!isset($invite)&&config('billing.demo')&&app()->environment('local'))<a class="textlink" href="/login?demo=1">Open local demo</a>@endif
 @endsection

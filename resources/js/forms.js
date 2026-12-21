@@ -2,9 +2,8 @@ const preview = document.querySelector("#preview");
 if (preview) {
     const name = document.querySelector("[name=business_name]"),
         image = preview.querySelector("img");
-    name.oninput = () =>
-        (preview.querySelector("strong").textContent =
-            name.value || "Workspace");
+    const label = preview.querySelector("strong");
+    name.oninput = () => (label.textContent = name.value || "Workspace");
     const file = document.querySelector("[name=logo]"),
         remove = document.querySelector("[name=remove_logo]");
     const saved = image.getAttribute("src");
@@ -13,8 +12,29 @@ if (preview) {
         const url = file.files.length
             ? URL.createObjectURL(file.files[0])
             : saved;
-        image.hidden = !url || !!remove?.checked;
+        const showLogo = !!url && !remove?.checked;
+        image.hidden = !showLogo;
+        label.hidden = showLogo;
         if (url) image.src = url;
+    };
+    if (remove)
+        remove.onchange = () => {
+            if (remove.checked) file.value = "";
+            file.onchange();
+        };
+}
+const faviconPreview = document.querySelector("#favicon-preview img");
+if (faviconPreview) {
+    const file = document.querySelector("[name=favicon]"),
+        remove = document.querySelector("[name=remove_favicon]");
+    const saved = faviconPreview.getAttribute("src");
+    file.onchange = () => {
+        if (file.files.length && remove) remove.checked = false;
+        const url = file.files.length
+            ? URL.createObjectURL(file.files[0])
+            : saved;
+        faviconPreview.hidden = !url || !!remove?.checked;
+        if (url) faviconPreview.src = url;
     };
     if (remove)
         remove.onchange = () => {

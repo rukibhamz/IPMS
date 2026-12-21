@@ -12,8 +12,7 @@
             @endif
             @if($w->logo || $w->business_name)
                 <div class="publicbrand">
-                    @if($w->logo)<img src="{{ $w->logo }}" alt="{{ $w->business_name ? '' : 'Company logo' }}">@endif
-                    {{ $w->business_name }}
+                    @if($w->logo)<img src="{{ $w->logo }}" alt="{{ $w->business_name ?: 'Company logo' }}">@else{{ $w->business_name }}@endif
                 </div>
             @endif
         </div>

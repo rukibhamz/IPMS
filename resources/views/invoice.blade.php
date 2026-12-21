@@ -10,7 +10,7 @@
 @elseif($i->status==='Sent')<button class="button" data-open="pay">Mark as paid</button>@endif</div></div>
 @if($req)<a class="back" href="/requests/{{ $req->id }}">From request · {{ $req->reference }} · {{ $req->verified_at?'Email verified':'Email unverified' }} →</a>@endif
 <section class="panel block stack sheet">
-<div class="between"><div>@if($company->logo)<img class="logo" alt="Company logo" src="{{ $company->logo }}">@endif<h2>{{ $company->business_name }}</h2><p>{{ $company->address }}</p>@if($company->tax_id)<small>Tax ID {{ $company->tax_id }}</small>@endif</div>
+<div class="between"><div>@if($company->logo)<img class="logo" alt="{{ $company->business_name ?: 'Company logo' }}" src="{{ $company->logo }}">@else<h2>{{ $company->business_name }}</h2>@endif<p>{{ $company->address }}</p>@if($company->tax_id)<small>Tax ID {{ $company->tax_id }}</small>@endif</div>
 <div><h2>Invoice</h2><p>{{ $i->number?:'Number assigned on sending' }}</p></div></div>
 <div class="between"><div><small>Bill to</small><h3>{{ $client->company_name?:$client->full_name }}</h3><p>{{ $client->full_name }} · {{ $client->email }}
 {{ $client->address }}</p></div>

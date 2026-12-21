@@ -31,7 +31,7 @@ A local preview can keep `MAIL_MAILER=log`. Confirmation and invitation links ar
 
 ## Workflow
 
-1. Enter the company profile, bank details, terms, invoice prefix and team recipients in Settings. PNG and JPEG logos are limited to 1 MB and 2400 pixels on each side. The app stores them as image data with workspace and invoice records.
+1. Enter the company profile, bank details, terms, invoice prefix and team recipients in Settings. PNG and JPEG logos are limited to 1 MB and 2400 pixels on each side. A favicon can be a PNG, JPEG, WebP or ICO up to 512 KB. The app stores them as image data with workspace and invoice records.
 2. Configure prices and VAT applicability in Services. Deactivation hides an item from future requests. Edit a service to see its price history.
 3. Collect requests at `/` or `/w/{slug}/request`. Full name, phone number, email and address are required. Cloudflare Turnstile protects the form and the sign-in page when site and secret keys are set. Requests match existing clients by email without replacing saved details. Each creates a draft. Verification links expire in 48 hours. If automatic sending is enabled, verification issues the invoice. Otherwise review it in Requests. Manual sends to unverified addresses display a warning.
 4. Select **New invoice** to create a direct draft. Edit the items and review the server-calculated total. Sending allocates the next annual number, freezes the PDF details and emails the PDF to the client. The sender can also select team addresses and add extra emails. Unpaid sent invoices void automatically 7 days after they are issued. To correct a sent document, void and duplicate it. Mark bank transfers and other full payments on the invoice.

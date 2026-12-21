@@ -23,7 +23,7 @@ test("workspace branding, requests, invoice lifecycle and layouts", async ({
         .fill("Test Workshop");
     const png = await page.locator("#preview").screenshot();
     await page
-        .locator("input[type=file]")
+        .locator("input[name=logo]")
         .setInputFiles({
             buffer: png,
             name: "company.png",
@@ -31,8 +31,10 @@ test("workspace branding, requests, invoice lifecycle and layouts", async ({
         });
     await page.getByText("Save changes", { exact: true }).click();
     await expect(page.locator("#preview img")).toBeVisible();
+    await expect(page.locator("#preview strong")).toBeHidden();
     await page.goto("/w/demo/request");
-    await expect(page.locator(".publicbrand")).toContainText("Test Workshop");
+    await expect(page.locator(".publicbrand img")).toBeVisible();
+    await expect(page.locator(".publicbrand")).not.toContainText("Test Workshop");
     await page.locator(".service input[type=checkbox]").first().check();
     for (const [name, value] of Object.entries({
         full_name: "Test Client",

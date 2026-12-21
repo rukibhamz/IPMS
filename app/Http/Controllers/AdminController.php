@@ -35,18 +35,31 @@ class AdminController extends Controller
 
     public function save(Workspace $w, Request $r)
     {
-        $d = $r->validate(['business_name' => 'nullable|string|max:100', 'address' => 'nullable|string|max:500', 'tax_id' => 'nullable|string|max:80', 'logo' => 'nullable|image|mimes:png,jpg,jpeg|max:1024|dimensions:max_width=2400,max_height=2400', 'bank_details' => 'nullable|string|max:800', 'footer' => 'nullable|string|max:500', 'terms' => 'required|integer|min:0|max:365', 'prefix' => 'required|alpha_dash:ascii|max:12', 'vat' => ['required', Money::RULE, 'numeric', 'max:100'], 'recipients' => 'nullable|string|max:1000']);
+        $d = $r->validate(['business_name' => 'nullable|string|max:100', 'address' => 'nullable|string|max:500', 'tax_id' => 'nullable|string|max:80', 'logo' => 'nullable|image|mimes:png,jpg,jpeg|max:1024|dimensions:max_width=2400,max_height=2400', 'favicon' => 'nullable|file|max:512|mimes:png,jpg,jpeg,ico,webp', 'bank_details' => 'nullable|string|max:800', 'footer' => 'nullable|string|max:500', 'terms' => 'required|integer|min:0|max:365', 'prefix' => 'required|alpha_dash:ascii|max:12', 'vat' => ['required', Money::RULE, 'numeric', 'max:100'], 'recipients' => 'nullable|string|max:1000']);
         $d += $r->validate(['website_url' => 'nullable|string|max:2048|url:https,http']);
         $d['vat'] = Money::minor($d['vat']);
         $d['prefix'] = strtoupper($d['prefix']);
         $d['auto_send'] = $r->boolean('auto_send');
         $d['recipients'] = $this->recipients($d['recipients'] ?? null);
-        unset($d['logo']);
+        unset($d['logo'], $d['favicon']);
         if ($r->hasFile('logo')) {
             $f = $r->file('logo');
             $d['logo'] = 'data:'.$f->getMimeType().';base64,'.base64_encode($f->get());
         } elseif ($r->boolean('remove_logo')) {
             $d['logo'] = null;
+        }
+        if ($r->hasFile('favicon')) {
+            $f = $r->file('favicon');
+            if (strtolower($f->getClientOriginalExtension()) !== 'ico') {
+                $r->validate(['favicon' => 'dimensions:max_width=512,max_height=512']);
+            }
+            $mime = $f->getMimeType() ?: 'image/png';
+            if (strtolower($f->getClientOriginalExtension()) === 'ico') {
+                $mime = 'image/x-icon';
+            }
+            $d['favicon'] = 'data:'.$mime.';base64,'.base64_encode($f->get());
+        } elseif ($r->boolean('remove_favicon')) {
+            $d['favicon'] = null;
         }
         $w->update($d);
         $w->audit('workspace', $w->id, 'Updated settings', array_keys($d));

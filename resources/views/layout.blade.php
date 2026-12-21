@@ -1,11 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@yield('title') · {{ isset($w) ? ($w->business_name ?: 'Invoicing') : 'Invoicing' }}</title>
+@php
+    $favicon = isset($w) ? $w->favicon : null;
+    if (! $favicon && ! App\Support\Installer::guarding()) {
+        $favicon = App\Models\Workspace::query()->value('favicon');
+    }
+@endphp
+<link rel="icon" href="{{ $favicon ?: '/favicon.ico' }}">
 @vite('resources/js/app.js')</head>
 <body class="{{ isset($member)?'team':'public' }} @yield('bodyClass')">
 @if(isset($member))
 <aside id="side">
-<a class="brand" href="/settings" title="Workspace settings">@if($w->logo)<img src="{{ $w->logo }}" alt="">@endif<span>{{ $w->business_name?:'Workspace' }}</span><i data-lucide="chevrons-up-down"></i></a>
+<a class="brand" href="/settings" title="Workspace settings">@if($w->logo)<img src="{{ $w->logo }}" alt="{{ $w->business_name ?: 'Company logo' }}">@else<span>{{ $w->business_name?:'Workspace' }}</span>@endif<i data-lucide="chevrons-up-down"></i></a>
 <nav>
 @foreach(['Workspace'=>['dashboard'=>['layout-dashboard','Dashboard'],'invoices'=>['file-text','Invoices'],'requests'=>['inbox','Requests'],'clients'=>['users','Clients'],'payments'=>['wallet','Payments']],'Management'=>['services'=>['layers','Services'],'users'=>['user-round-cog','Users'],'settings'=>['settings','Settings']]] as $section=>$links)
 <small>{{ $loop->first?'Main menu':$section }}</small>

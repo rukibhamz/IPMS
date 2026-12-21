@@ -95,6 +95,11 @@ fieldset {
     max-width: 9rem;
     max-height: 4.5rem;
 }
+#favicon-preview img {
+    width: 2rem;
+    height: 2rem;
+    object-fit: contain;
+}
 main > .panel + .panel,
 .panel + .actions,
 .stack + .panel {

@@ -15,8 +15,13 @@ use Illuminate\Validation\ValidationException;
 
 class TeamController extends Controller
 {
-    public function loginPage()
+    public function loginPage(Request $r)
     {
+        if ($r->boolean('demo') && app()->environment('local') && config('billing.demo') && in_array($r->ip(), ['127.0.0.1', '::1'], true)) {
+            $r->session()->forget('signed_out');
+
+            return redirect('/dashboard');
+        }
         if (Auth::check()) {
             return redirect('/dashboard');
         }
@@ -53,8 +58,9 @@ class TeamController extends Controller
         Auth::logout();
         $r->session()->invalidate();
         $r->session()->regenerateToken();
+        $r->session()->put('signed_out', true);
 
-        return redirect('/login')->with('signed_out', true);
+        return redirect('/login');
     }
 
     public function index(Workspace $w)
@@ -114,7 +120,7 @@ class TeamController extends Controller
     {
         return DB::transaction(function () use ($r, $token) {
             $i = DB::table('invitations')->where('token_hash', hash('sha256', $token))->whereNull('closed_at')->where('expires_at', '>', now())->lockForUpdate()->first();
-            abort_unless($i, 410);
+            abort_unless($i !== null, 410);
             if ($r->isMethod('get')) {
                 return view('auth', ['invite' => $i]);
             }

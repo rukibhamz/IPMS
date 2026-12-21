@@ -4,7 +4,7 @@
 <div class="heading"><h1>Settings</h1><a class="button secondary" href="{{ route('request',$w->slug) }}" target="_blank">Preview request form <i data-lucide="external-link"></i></a></div>
 @if(session('webhook'))<div class="notice">Copy your token now. It is only shown once.<br><code>{{ session('webhook') }}</code></div>@endif
 <form method="post" enctype="multipart/form-data" class="stack">@csrf
-<section class="panel block stack"><h2>Company profile</h2><p>Your name and logo appear in the workspace, on the public request form and on new invoices.</p>
+<section class="panel block stack"><h2>Company profile</h2><p>The company name appears in the workspace, on the public request form and on new invoices. A logo replaces that name wherever it is shown.</p>
 <div class="fields">
 <div class="stack">
 <label>Company name<input name="business_name" maxlength="100" placeholder="Workspace" value="{{ old('business_name',$w->business_name) }}"></label>
@@ -12,9 +12,12 @@
 <label>Tax ID<input name="tax_id" value="{{ old('tax_id',$w->tax_id) }}"></label>
 <label>Business address<textarea name="address">{{ old('address',$w->address) }}</textarea></label>
 </div>
-<div class="stack"><div id="preview"><img alt="Company logo preview" @if($w->logo) src="{{ $w->logo }}" @else hidden @endif><strong>{{ $w->business_name?:'Workspace' }}</strong></div>
+<div class="stack"><div id="preview"><img alt="Company logo preview" @if($w->logo) src="{{ $w->logo }}" @else hidden @endif><strong @if($w->logo)hidden @endif>{{ $w->business_name?:'Workspace' }}</strong></div>
 <label>Company logo<input type="file" accept="image/png,image/jpeg" name="logo"><small>PNG or JPEG up to 1 MB and 2400 × 2400 pixels.</small></label>
-@if($w->logo)<label class="check"><input type="checkbox" name="remove_logo" value="1">Remove logo</label>@endif</div>
+@if($w->logo)<label class="check"><input type="checkbox" name="remove_logo" value="1">Remove logo</label>@endif
+<div id="favicon-preview"><img alt="Favicon preview" @if($w->favicon) src="{{ $w->favicon }}" @else hidden @endif></div>
+<label>Favicon<input type="file" accept="image/png,image/jpeg,image/webp,image/x-icon,.ico" name="favicon"><small>PNG, JPEG, WebP or ICO up to 512 KB. Use a square image up to 512 × 512 pixels.</small></label>
+@if($w->favicon)<label class="check"><input type="checkbox" name="remove_favicon" value="1">Remove favicon</label>@endif</div>
 </div>
 <div class="actions"><button class="button">Save changes</button></div>
 </section>

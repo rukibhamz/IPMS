@@ -7,6 +7,7 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\TeamController;
 use App\Http\Middleware\Team;
 use App\Models\Workspace;
+use App\Support\Installer;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('id', '[0-9]+');
@@ -25,6 +26,16 @@ Route::middleware('throttle:40,1,public')->group(function () {
     Route::get('/w/{slug}/request', [GuestController::class, 'form'])->name('request');
     Route::post('/w/{slug}/request', [GuestController::class, 'store'])->middleware('throttle:8,1');
     Route::get('/w/{slug}/verify/{id}', [GuestController::class, 'verify'])->middleware('signed')->name('verify');
+});
+Route::get('/favicon.ico', function () {
+    abort_if(Installer::guarding(), 404);
+    $favicon = Workspace::query()->value('favicon');
+    $parts = [];
+    abort_unless(is_string($favicon) && preg_match('#^data:([^;,]+);base64,(.+)$#', $favicon, $parts) === 1, 404);
+    $image = base64_decode($parts[2], true);
+    abort_unless(is_string($image), 404);
+
+    return response($image, 200, ['Content-Type' => $parts[1]]);
 });
 Route::get('/', function () {
     $slug = Workspace::query()->value('slug');
